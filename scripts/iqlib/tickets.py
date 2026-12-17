@@ -3,7 +3,7 @@ import json
 import os
 import subprocess
 from datetime import datetime, timedelta
-from typing import Callable, List
+from typing import Callable, Dict, List, Optional
 
 OWNER = "ebenezermerd"
 REPO = f"{OWNER}/understanding"
@@ -56,7 +56,7 @@ def _set_meta(con, key, value):
     con.execute("insert or replace into meta(key, value) values (?, ?)", (key, str(value)))
 
 
-def is_due(con, now: datetime = None) -> bool:
+def is_due(con, now: Optional[datetime] = None) -> bool:
     now = now or datetime.now()
     last = _meta(con, "last_ticket_run")
     return last is None or datetime.fromisoformat(last) < last_due(now)
@@ -135,8 +135,8 @@ def _close_comment(con, ticket):
     return "\n".join(lines)
 
 
-def sync(con, run: Runner, now: datetime, dry_run: bool = False) -> dict:
-    res = {"created": [], "updated": [], "closed": [], "moved_learning": [], "errors": []}
+def sync(con, run: Optional[Runner], now: datetime, dry_run: bool = False) -> dict:
+    res: Dict[str, List[str]] = {"created": [], "updated": [], "closed": [], "moved_learning": [], "errors": []}
     want = desired(con)
     keyed = {(d["project_id"], d["topic_id"], d["kind"]): d for d in want}
     open_rows = con.execute("select * from tickets where state = 'open'").fetchall()
@@ -149,6 +149,8 @@ def sync(con, run: Runner, now: datetime, dry_run: bool = False) -> dict:
     if not _meta(con, "project_number"):
         res["errors"].append("The board is not set up yet: run iq.py tickets setup first.")
         return res
+    if run is None:
+        raise ValueError("a gh runner is needed unless dry_run is set")
     ts = now.isoformat(timespec="milliseconds")
     for key, d in keyed.items():
         row = have.get(key)
