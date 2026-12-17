@@ -34,7 +34,7 @@ claude plugin marketplace add ~/Developer/Interrogator
 claude plugin install interrogator@interrogator-local
 ```
 
-After changing the plugin, run `claude plugin marketplace update interrogator-local` and `claude plugin update interrogator@interrogator-local`, then start a new session.
+After changing the plugin, bump `version` in `.claude-plugin/plugin.json` (an unchanged version is not reinstalled), then run `claude plugin marketplace update interrogator-local` and `claude plugin update interrogator@interrogator-local`, then start a new session.
 
 ## Tests
 
