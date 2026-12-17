@@ -163,3 +163,13 @@ class ReviewFixTest(IQTest):
     def test_start_lists_known_concepts(self):
         s = record.start(self.con, self.repo)
         self.assertEqual(s["known_concepts"], [{"title": "Guards", "topic": "jwt auth", "status": "open"}])
+
+    def test_open_questions_carry_topic_and_ticket(self):
+        qid, _ = record.add_question(self.con, self.cid, "why", "Why JWT?")
+        record.record_attempt(self.con, qid, 1, "", "gap", False)
+        self.con.execute("insert into tickets(project_id, topic_id, kind, issue_number, created_at) "
+                         "values (?, (select topic_id from concepts where id=?), 'gap', 12, 'x')", (self.pid, self.cid))
+        self.con.execute("update questions set ticket_id = 1 where id = ?", (qid,))
+        self.con.commit()
+        q = record.start(self.con, self.repo)["open_questions"][0]
+        self.assertEqual((q["topic"], q["ticket"]), ("jwt auth", 12))
