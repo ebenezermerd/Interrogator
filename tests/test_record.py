@@ -137,3 +137,18 @@ class RecordOpsTest(IQTest):
         self.assertIsNotNone(row["last_run_at"])
         self.assertIsNone(row["last_run_commit"])
         self.assertIn("counts", out)
+
+
+class ReviewFixTest(IQTest):
+    def setUp(self):
+        super().setUp()
+        self.repo = make_repo()
+        self.pid = record.get_project(self.con, self.repo)["id"]
+        self.cid = record.add_concept(self.con, self.pid, "Guards", "JWT auth", None)
+
+    def test_non_git_subfolder_joins_parent_project(self):
+        plain = os.path.realpath(tempfile.mkdtemp(prefix="plain-"))
+        os.makedirs(os.path.join(plain, "Deliverables"))
+        a = record.get_project(self.con, plain)
+        b = record.get_project(self.con, os.path.join(plain, "Deliverables"))
+        self.assertEqual(a["id"], b["id"])
