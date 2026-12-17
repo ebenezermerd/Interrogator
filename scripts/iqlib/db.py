@@ -48,6 +48,10 @@ create table if not exists tickets (
   topic_id integer references topics(id),
   kind text not null default 'gap' check (kind in ('gap','unquestioned')),
   issue_number integer,
+  item_id text,
+  stage text,
+  body text not null default '',
+  title text not null default '',
   state text not null default 'open',
   created_at text not null,
   closed_at text
