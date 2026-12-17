@@ -1,5 +1,6 @@
 """Understanding scores and summaries."""
 from datetime import datetime, timedelta
+from typing import Any, Dict, List
 
 
 def question_value(status: str, first_try: bool) -> float:
@@ -24,7 +25,7 @@ def _replay(attempts) -> str:
 
 
 def _group(items, key) -> list:
-    groups = {}
+    groups: Dict[str, List[dict]] = {}
     for it in items:
         groups.setdefault(it[key], []).append(it)
     out = [{"name": name, "score": round(100 * sum(i["value"] for i in g) / len(g)),
@@ -43,7 +44,7 @@ def summary(con, project_id=None) -> dict:
              join topics t on t.id = c.topic_id join projects p on p.id = c.project_id"""
     rows = con.execute(sql + (" where c.project_id = ?" if project_id else ""),
                        (project_id,) if project_id else ()).fetchall()
-    attempts = {}
+    attempts: Dict[int, List[Any]] = {}
     for a in con.execute("select question_id, at, score, after_explanation from attempts order by at, id"):
         attempts.setdefault(a["question_id"], []).append(a)
     items, tries_to_pass = [], []
