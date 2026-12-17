@@ -26,6 +26,12 @@ def head_commit(root: str):
 def get_project(con: sqlite3.Connection, cwd: str) -> sqlite3.Row:
     root = project_root(cwd)
     row = con.execute("select * from projects where path = ?", (root,)).fetchone()
+    if row is None and _git(root, "rev-parse", "--show-toplevel") is None:
+        # Not git: a folder inside a known project belongs to that project.
+        parents = [r for r in con.execute("select * from projects")
+                   if root.startswith(r["path"].rstrip(os.sep) + os.sep)]
+        if parents:
+            return max(parents, key=lambda r: len(r["path"]))
     if row is None:
         con.execute("insert into projects(name, path) values (?, ?)",
                     (os.path.basename(root) or root, root))

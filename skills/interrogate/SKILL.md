@@ -13,7 +13,7 @@ All state lives in a script. Call it as:
 
     python3 "${CLAUDE_PLUGIN_ROOT}/scripts/iq.py" <command>
 
-If `CLAUDE_PLUGIN_ROOT` is empty, the script is at `scripts/iq.py` two folders above this skill's base directory. Every command prints one JSON object; an `error` key means it failed, so tell the owner in one plain sentence. Pass `--cwd` as the folder the owner is working in.
+If `CLAUDE_PLUGIN_ROOT` is empty, the script is at `scripts/iq.py` two folders above this skill's base directory. Every command prints one JSON object; an `error` key means it failed, so tell the owner in one plain sentence. For `start`, pass `--cwd` as the folder the owner is working in. For every later command, and for `recall.py --cwd`, pass `project.root` from the `start` output, so all of the run lands in one project even when you read files in subfolders or nested repos.
 
 | Command | Use |
 |---|---|
