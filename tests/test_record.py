@@ -114,6 +114,7 @@ class RecordOpsTest(IQTest):
         self.assertEqual([r["id"] for r in s["current_concept"]["unasked"]], [fresh])
         self.assertEqual(s["counts"], {"understood": 0, "provisional": 1, "open": 2})
         self.assertIsNone(s["changed_since_last_run"])
+        self.assertTrue(s["tickets_due"])  # never synced yet
 
     def test_seen_and_areas_in_start(self):
         record.mark_seen(self.con, self.pid, ["OCR", "ocr", "Prisma migrations"])
