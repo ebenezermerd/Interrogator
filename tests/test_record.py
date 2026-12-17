@@ -152,3 +152,14 @@ class ReviewFixTest(IQTest):
         a = record.get_project(self.con, plain)
         b = record.get_project(self.con, os.path.join(plain, "Deliverables"))
         self.assertEqual(a["id"], b["id"])
+
+    def test_duplicate_reports_status_and_ignores_punctuation(self):
+        qid, _ = record.add_question(self.con, self.cid, "why", "Why JWT?")
+        record.record_attempt(self.con, qid, 3, "", "", False)
+        res = record.add_question(self.con, self.cid, "why", "why jwt")
+        self.assertEqual(res, (qid, False))
+        self.assertEqual(record.question_status(self.con, qid), "understood")
+
+    def test_start_lists_known_concepts(self):
+        s = record.start(self.con, self.repo)
+        self.assertEqual(s["known_concepts"], [{"title": "Guards", "topic": "jwt auth", "status": "open"}])

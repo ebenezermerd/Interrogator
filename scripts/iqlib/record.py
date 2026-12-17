@@ -54,6 +54,18 @@ def norm(text: str) -> str:
     return " ".join(text.lower().split())
 
 
+def qnorm(text: str) -> str:
+    """Question text for duplicate checks: norm() without trailing punctuation."""
+    return norm(text).rstrip("?.!:; ")
+
+
+def question_status(con, question_id: int) -> str:
+    row = con.execute("select status from questions where id = ?", (question_id,)).fetchone()
+    if row is None:
+        raise ValueError(f"no question {question_id}")
+    return row["status"]
+
+
 def topic_id(con, name: str) -> int:
     n = norm(name)
     if not n:
@@ -109,10 +121,10 @@ def add_question(con, concept_id: int, kind: str, text: str, source: str = ""):
     c = con.execute("select project_id from concepts where id = ?", (concept_id,)).fetchone()
     if c is None:
         raise ValueError(f"no concept {concept_id}")
-    n = norm(text)
+    n = qnorm(text)
     for row in con.execute("""select q.id, q.text from questions q join concepts c on c.id = q.concept_id
                               where c.project_id = ?""", (c["project_id"],)):
-        if norm(row["text"]) == n:
+        if qnorm(row["text"]) == n:
             return row["id"], False
     cur = con.execute("""insert into questions(concept_id, kind, text, source_ref, created_at)
                          values (?, ?, ?, ?, ?)""", (concept_id, kind, text.strip(), source, now_iso()))
@@ -205,6 +217,9 @@ def start(con, cwd: str) -> dict:
         "rechecks": rechecks,
         "open_questions": open_q,
         "current_concept": current,
+        "known_concepts": [{"title": r["title"], "topic": r["topic"], "status": r["status"]} for r in con.execute(
+            """select c.title, t.name topic, c.status from concepts c join topics t on t.id = c.topic_id
+               where c.project_id = ? order by c.id""", (pid,))],
         "counts": _counts(con, pid),
         "seen_topics": seen,
         "profile": prof.read_text() if prof.exists() else "",

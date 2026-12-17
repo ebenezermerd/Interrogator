@@ -21,7 +21,7 @@ If `CLAUDE_PLUGIN_ROOT` is empty, the script is at `scripts/iq.py` two folders a
 | `area add --cwd DIR --name N --paths "a,b"` / `area set --id N --status not_covered\|in_progress\|covered` | the project's coverage list |
 | `seen --cwd DIR TOPIC...` | topics you noticed in the material |
 | `concept add --cwd DIR --title T --topic T [--area-id N]` | a new concept; returns its id |
-| `question add --concept N --kind what\|why\|whatif --text T [--source S]` | `created: false` means it was already asked; use the returned id, do not ask a near copy |
+| `question add --concept N --kind what\|why\|whatif --text T [--source S]` | `created: false` means it already exists: if its `status` is `understood`, drop it and draft a different question; otherwise ask it under the returned id |
 | `attempt --question N --score 0-3 --summary S --gap G [--after-explanation]` | record one answer; returns the new status |
 | `end --cwd DIR` | last call of every run |
 | `stats [--cwd DIR] [--full]` | scores; `--full` prints tables |
@@ -41,7 +41,7 @@ The owner often listens rather than reads. Every turn you speak in the run is on
 - `rechecks`: provisional passes. Ask each again, worded differently, before anything new.
 - `open_questions`: questions not yet understood.
 - `current_concept.unasked`: the rest of the concept in progress.
-- A new concept from the material: one real thing worth understanding, such as how the staff guard protects the source endpoints. Break it into 3 to 6 small questions, each about one part of it, and mix the kinds: what (what it does and how), why (why it was built or set up this way), whatif (what happens if it changed, was removed, or failed). Save it with `concept add`, then each question with `question add`. Draft one concept at a time and stay on it until its questions are done.
+- A new concept from the material. First check `known_concepts` so you never redraft a concept already covered or reword a question already passed. one real thing worth understanding, such as how the staff guard protects the source endpoints. Break it into 3 to 6 small questions, each about one part of it, and mix the kinds: what (what it does and how), why (why it was built or set up this way), whatif (what happens if it changed, was removed, or failed). Save it with `concept add`, then each question with `question add`. Draft one concept at a time and stay on it until its questions are done.
 - If the material shows the code behind an understood question changed substantially, add a fresh question about the new version. The old pass stays.
 - With a topic argument, choose only from that topic. With `tickets`, first work the open and provisional questions of this project's open tickets.
 

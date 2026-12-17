@@ -93,7 +93,7 @@ def run(a, con):
         return {"id": record.add_concept(con, pid, a.title, a.topic, a.area_id)}
     if a.cmd == "question":
         qid, created = record.add_question(con, a.concept, a.kind, a.text, a.source)
-        return {"id": qid, "created": created}
+        return {"id": qid, "created": created, "status": record.question_status(con, qid)}
     if a.cmd == "attempt":
         return {"question": a.question,
                 "status": record.record_attempt(con, a.question, a.score, a.summary, a.gap, a.after_explanation)}
