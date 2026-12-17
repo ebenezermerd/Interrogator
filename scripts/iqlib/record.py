@@ -169,8 +169,8 @@ def _counts(con, project_id: int) -> dict:
 
 
 def _qrow(row) -> dict:
-    return {"id": row["id"], "text": row["text"], "kind": row["kind"],
-            "concept": row["title"], "tries": row["tries"]}
+    return {"id": row["id"], "text": row["text"], "kind": row["kind"], "concept": row["title"],
+            "topic": row["topic"], "ticket": row["ticket"], "tries": row["tries"]}
 
 
 def start(con, cwd: str) -> dict:
@@ -180,8 +180,11 @@ def start(con, cwd: str) -> dict:
     head = head_commit(root)
     last = p["last_run_commit"]
     changed = None if (head is None or last is None) else head != last
-    base = """select q.*, c.title, (select count(*) from attempts a where a.question_id = q.id) tries
-              from questions q join concepts c on c.id = q.concept_id where c.project_id = ?"""
+    base = """select q.*, c.title, t.name topic,
+              (select k.issue_number from tickets k where k.id = q.ticket_id and k.state = 'open') ticket,
+              (select count(*) from attempts a where a.question_id = q.id) tries
+              from questions q join concepts c on c.id = q.concept_id join topics t on t.id = c.topic_id
+              where c.project_id = ?"""
     rechecks = [_qrow(r) for r in con.execute(base + " and q.status = 'provisional' order by q.id", (pid,))]
     last_run_at = p["last_run_at"] or ""
     open_q = [_qrow(r) for r in con.execute(

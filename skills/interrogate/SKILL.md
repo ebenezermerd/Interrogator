@@ -43,7 +43,7 @@ The owner often listens rather than reads. Every turn you speak in the run is on
 - `current_concept.unasked`: the rest of the concept in progress.
 - A new concept from the material. First check `known_concepts` so you never redraft a concept already covered or reword a question already passed. one real thing worth understanding, such as how the staff guard protects the source endpoints. Break it into 3 to 6 small questions, each about one part of it, and mix the kinds: what (what it does and how), why (why it was built or set up this way), whatif (what happens if it changed, was removed, or failed). Save it with `concept add`, then each question with `question add`. Draft one concept at a time and stay on it until its questions are done.
 - If the material shows the code behind an understood question changed substantially, add a fresh question about the new version. The old pass stays.
-- With a topic argument, choose only from that topic. With `tickets`, first work the open and provisional questions of this project's open tickets.
+- With a topic argument, choose only questions whose `topic` matches it, and draft new concepts only in that topic. With `tickets`, first work the rechecks and open questions that have a `ticket` number.
 
 **4. Ask one question.** One concrete thing, spoken style: "Why does the scorecard endpoint accept a stand-in token in development?" Then wait.
 
