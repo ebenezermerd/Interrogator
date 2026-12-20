@@ -104,9 +104,9 @@ def run(a, con):
     if a.cmd == "tickets" and a.sub == "sync":
         if a.dry_run:
             return tickets.sync(con, None, datetime.now(), dry_run=True)
-        return tickets.sync(con, tickets.gh_runner(), datetime.now())
+        return tickets.sync(con, tickets.gh_runner(con), datetime.now())
     if a.cmd == "tickets" and a.sub == "setup":
-        return tickets.setup_github(con, tickets.gh_runner())
+        return tickets.setup_github(con, tickets.gh_runner(con))
     raise ValueError("unknown command")
 
 

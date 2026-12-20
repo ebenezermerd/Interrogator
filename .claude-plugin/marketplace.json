@@ -1,6 +1,6 @@
 {
   "name": "interrogator-local",
-  "description": "Local marketplace for the owner's personal Interrogator plugin",
+  "description": "Marketplace for the Interrogator plugin",
   "owner": {
     "name": "ebenezermerd"
   },
@@ -8,7 +8,7 @@
     {
       "name": "interrogator",
       "source": "./",
-      "description": "Personal understanding interrogator: /interrogate"
+      "description": "Understanding interrogator: /interrogate"
     }
   ]
 }

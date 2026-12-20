@@ -48,7 +48,7 @@ class FakeGh:
         if key == "issue create":
             n = self.next_issue
             self.next_issue += 1
-            return f"https://github.com/ebenezermerd/understanding/issues/{n}\n"
+            return f"https://github.com/tester/understanding/issues/{n}\n"
         if key == "project item-add":
             return json.dumps({"id": f"ITEM_{len(self.calls)}"})
         return ""
@@ -81,7 +81,7 @@ class TicketsTest(IQTest):
         self.name = os.path.basename(self.repo)
         self.pid = record.get_project(self.con, self.repo)["id"]
         self.cid = record.add_concept(self.con, self.pid, "Guards", "JWT auth", None)
-        for k, v in {"project_number": "7", "project_id": "PVT_1", "stage_field_id": "F_stage",
+        for k, v in {"gh_owner": "tester", "project_number": "7", "project_id": "PVT_1", "stage_field_id": "F_stage",
                      "stage_to_learn": "o1", "stage_learning": "o2", "stage_understood": "o3"}.items():
             self.con.execute("insert or replace into meta values (?, ?)", (k, v))
         self.con.commit()
@@ -185,3 +185,30 @@ class TicketsTest(IQTest):
         self.assertEqual(len(gh.named("project", "create")), 1)
         self.assertEqual(len(gh.named("project", "field-create")), 1)
         self.assertEqual(self.con.execute("select value from meta where key='stage_learning'").fetchone()[0], "o2")
+
+
+class OwnerTest(IQTest):
+    def test_owner_from_env_is_kept(self):
+        old = os.environ.get("IQ_GH_USER")
+        os.environ["IQ_GH_USER"] = "alice"
+        try:
+            self.assertEqual(tickets.resolve_owner(self.con), "alice")
+            os.environ["IQ_GH_USER"] = "bob"
+            self.assertEqual(tickets.resolve_owner(self.con), "alice")  # fixed on first use
+        finally:
+            if old is None:
+                os.environ.pop("IQ_GH_USER", None)
+            else:
+                os.environ["IQ_GH_USER"] = old
+
+    def test_setup_uses_owner(self):
+        self.con.execute("insert or replace into meta values ('gh_owner', 'alice')")
+        gh = FakeGh(has_repo=False)
+        out = tickets.setup_github(self.con, gh)
+        self.assertEqual(out["repo"], "alice/understanding")
+        self.assertIn("alice/understanding", gh.named("repo", "create")[0])
+        self.assertTrue(all("alice" in c for c in gh.named("project", "create")))
+
+    def test_no_owner_is_an_error(self):
+        with self.assertRaises(GhError):
+            tickets.setup_github(self.con, FakeGh())

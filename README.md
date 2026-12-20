@@ -21,7 +21,8 @@ Scores: 0 wrong or no idea, 1 partly right, 2 mostly right with a gap, 3 you cou
 
 - Record: `~/.claude/interrogator/iq.db` (SQLite). Set `IQ_HOME` to use another folder.
 - Learner profile: `~/.claude/interrogator/profile.md`, rewritten by Claude at the end of each run.
-- Tickets: private repo `ebenezermerd/understanding` and the board "Understanding" (github.com/users/ebenezermerd/projects/4), with a Stage field: To learn, Learning, Understood. Due after each Wednesday and Sunday; made at the first run after that. All `gh` calls run as ebenezermerd through `GH_TOKEN`, never by switching accounts.
+- Everything above stays on your own machine; nobody else's record or profile is shared with you, and yours is not shared with them.
+- Tickets: a private repo `<you>/understanding` and a board "Understanding" on your own GitHub account, with a Stage field: To learn, Learning, Understood. Due after each Wednesday and Sunday; made at the first run after that. The account is the one signed in to `gh` at the first ticket run (or `IQ_GH_USER` if set), and it is kept from then on, so switching `gh` accounts later never moves your tickets. All `gh` calls run as that account through `GH_TOKEN`, never by switching accounts.
 
 ## The helper script
 
@@ -29,8 +30,10 @@ Scores: 0 wrong or no idea, 1 partly right, 2 mostly right with a gap, 3 you cou
 
 ## Install and update
 
+You need Claude Code and Python 3. For learning tickets you also need the GitHub CLI, signed in with `gh auth login`.
+
 ```
-claude plugin marketplace add ~/Developer/Interrogator
+claude plugin marketplace add ebenezermerd/Interrogator
 claude plugin install interrogator@interrogator-local
 ```
 

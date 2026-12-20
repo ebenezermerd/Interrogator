@@ -1,6 +1,6 @@
 {
   "name": "interrogator",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Questions you, one question at a time, about what was really built in your projects, teaches until you understand, and keeps a scored record with learning tickets.",
   "author": {"name": "ebenezermerd"}
 }

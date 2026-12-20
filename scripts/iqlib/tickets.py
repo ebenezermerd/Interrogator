@@ -1,12 +1,11 @@
-"""Learning tickets on the owner's personal GitHub Project board."""
+"""Learning tickets on the GitHub Project board of whoever runs Interrogator."""
 import json
 import os
 import subprocess
 from datetime import datetime, timedelta
 from typing import Callable, Dict, List, Optional
 
-OWNER = "ebenezermerd"
-REPO = f"{OWNER}/understanding"
+REPO_NAME = "understanding"
 BOARD = "Understanding"
 STAGES = {"To learn": "stage_to_learn", "Learning": "stage_learning", "Understood": "stage_understood"}
 DUE_WEEKDAYS = (2, 6)  # Wednesday, Sunday
@@ -18,15 +17,47 @@ class GhError(Exception):
     pass
 
 
-def gh_runner() -> Runner:
-    """Runs gh as ebenezermerd via GH_TOKEN; never switches the active account."""
+def _gh(args, env=None) -> subprocess.CompletedProcess:
     try:
-        tok = subprocess.run(["gh", "auth", "token", "--user", OWNER], capture_output=True,
-                             text=True, timeout=30)
+        return subprocess.run(["gh", *args], capture_output=True, text=True, env=env, timeout=30)
     except (OSError, subprocess.SubprocessError) as e:
         raise GhError(f"gh not available: {e}")
+
+
+def resolve_owner(con) -> str:
+    """The GitHub account tickets belong to, fixed on first use so a later
+    account switch never moves them: IQ_GH_USER, else the active gh account."""
+    owner = _meta(con, "gh_owner")
+    if owner:
+        return owner
+    owner = os.environ.get("IQ_GH_USER", "").strip()
+    if not owner:
+        who = _gh(["api", "user", "--jq", ".login"])
+        owner = who.stdout.strip()
+        if who.returncode != 0 or not owner:
+            raise GhError(f"no signed-in gh account; run `gh auth login`: {who.stderr.strip()}")
+    _set_meta(con, "gh_owner", owner)
+    con.commit()
+    return owner
+
+
+def _owner(con) -> str:
+    owner = _meta(con, "gh_owner")
+    if not owner:
+        raise GhError("no ticket owner recorded; run `tickets setup` first")
+    return owner
+
+
+def _repo(con) -> str:
+    return f"{_owner(con)}/{REPO_NAME}"
+
+
+def gh_runner(con) -> Runner:
+    """Runs gh as the ticket owner via GH_TOKEN; never switches the active account."""
+    owner = resolve_owner(con)
+    tok = _gh(["auth", "token", "--user", owner])
     if tok.returncode != 0 or not tok.stdout.strip():
-        raise GhError(f"no gh token for {OWNER}: {tok.stderr.strip()}")
+        raise GhError(f"no gh token for {owner}: {tok.stderr.strip()}")
     env = dict(os.environ, GH_TOKEN=tok.stdout.strip())
 
     def run(args):
@@ -119,8 +150,8 @@ def _set_stage(con, run, item_id, stage):
 
 
 def _add_item(con, run, issue_number):
-    out = run(["project", "item-add", _meta(con, "project_number"), "--owner", OWNER,
-               "--url", f"https://github.com/{REPO}/issues/{issue_number}", "--format", "json"])
+    out = run(["project", "item-add", _meta(con, "project_number"), "--owner", _owner(con),
+               "--url", f"https://github.com/{_repo(con)}/issues/{issue_number}", "--format", "json"])
     return json.loads(out)["id"]
 
 
@@ -158,9 +189,9 @@ def sync(con, run: Optional[Runner], now: datetime, dry_run: bool = False) -> di
             if row is None:
                 labels = [_label("project", d["project"])] + ([_label("topic", d["topic"])] if d["topic"] else [])
                 for lab in labels:
-                    run(["label", "create", lab, "--repo", REPO, "--force",
+                    run(["label", "create", lab, "--repo", _repo(con), "--force",
                          "--color", "1d76db" if lab.startswith("project") else "fbca04"])
-                args = ["issue", "create", "--repo", REPO, "--title", d["title"], "--body", d["body"]]
+                args = ["issue", "create", "--repo", _repo(con), "--title", d["title"], "--body", d["body"]]
                 for lab in labels:
                     args += ["--label", lab]
                 url = run(args).strip().splitlines()[-1]
@@ -179,7 +210,7 @@ def sync(con, run: Optional[Runner], now: datetime, dry_run: bool = False) -> di
                                 [(row["id"], q) for q in d["question_ids"]])
                 con.commit()
                 if row["body"] != d["body"]:
-                    run(["issue", "edit", str(row["issue_number"]), "--repo", REPO, "--body", d["body"]])
+                    run(["issue", "edit", str(row["issue_number"]), "--repo", _repo(con), "--body", d["body"]])
                     con.execute("update tickets set body = ? where id = ?", (d["body"], row["id"]))
                     con.commit()
                     res["updated"].append(d["title"])
@@ -207,7 +238,7 @@ def sync(con, run: Optional[Runner], now: datetime, dry_run: bool = False) -> di
         if key in keyed:
             continue
         try:
-            run(["issue", "close", str(row["issue_number"]), "--repo", REPO,
+            run(["issue", "close", str(row["issue_number"]), "--repo", _repo(con),
                  "--comment", _close_comment(con, row)])
             if row["item_id"]:
                 _set_stage(con, run, row["item_id"], "Understood")
@@ -224,28 +255,28 @@ def sync(con, run: Optional[Runner], now: datetime, dry_run: bool = False) -> di
 
 
 def setup_github(con, run: Runner) -> dict:
-    """Private repo, the Understanding board linked to it, and its Stage field. Safe to rerun."""
+    """The owner's private repo, the Understanding board linked to it, and its Stage field. Safe to rerun."""
     try:
-        run(["repo", "view", REPO, "--json", "name"])
+        run(["repo", "view", _repo(con), "--json", "name"])
     except GhError:
-        run(["repo", "create", REPO, "--private",
+        run(["repo", "create", _repo(con), "--private",
              "--description", "Personal learning tickets from Interrogator"])
-    projects = json.loads(run(["project", "list", "--owner", OWNER, "--format", "json"]))["projects"]
+    projects = json.loads(run(["project", "list", "--owner", _owner(con), "--format", "json"]))["projects"]
     board = next((p for p in projects if p.get("title") == BOARD), None)
     if board is None:
-        board = json.loads(run(["project", "create", "--owner", OWNER, "--title", BOARD, "--format", "json"]))
+        board = json.loads(run(["project", "create", "--owner", _owner(con), "--title", BOARD, "--format", "json"]))
         try:
-            run(["project", "link", str(board["number"]), "--owner", OWNER, "--repo", REPO])
+            run(["project", "link", str(board["number"]), "--owner", _owner(con), "--repo", _repo(con)])
         except GhError:
             pass  # linking is a convenience; the board works without it
     number = str(board["number"])
 
     def stage_field():
-        fields = json.loads(run(["project", "field-list", number, "--owner", OWNER, "--format", "json"]))["fields"]
+        fields = json.loads(run(["project", "field-list", number, "--owner", _owner(con), "--format", "json"]))["fields"]
         return next((f for f in fields if f.get("name") == "Stage"), None)
     field = stage_field()
     if field is None:
-        run(["project", "field-create", number, "--owner", OWNER, "--name", "Stage",
+        run(["project", "field-create", number, "--owner", _owner(con), "--name", "Stage",
              "--data-type", "SINGLE_SELECT", "--single-select-options", ",".join(STAGES), "--format", "json"])
         field = stage_field()
     options = {o["name"]: o["id"] for o in field.get("options", [])}
@@ -258,5 +289,5 @@ def setup_github(con, run: Runner) -> dict:
     for name, key in STAGES.items():
         _set_meta(con, key, options[name])
     con.commit()
-    return {"repo": REPO, "board": BOARD, "project_number": int(number),
-            "url": board.get("url", f"https://github.com/users/{OWNER}/projects/{number}")}
+    return {"repo": _repo(con), "board": BOARD, "project_number": int(number),
+            "url": board.get("url", f"https://github.com/users/{_owner(con)}/projects/{number}")}
